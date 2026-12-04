@@ -58,10 +58,10 @@ public class SummaryService {
   public SummaryDto getAllSummary(Long userId){
 
     BigDecimal totalExpense = expenseRepository.findAllByUserId(userId)
-        .stream().map(Expense::getValue).reduce(BigDecimal.ONE, BigDecimal::add);
+        .stream().map(Expense::getValue).reduce(BigDecimal.ZERO, BigDecimal::add);
 
     BigDecimal totalIncome = incomeRepository.findAllByUserId(userId)
-        .stream().map(Income::getValue).reduce(BigDecimal.ONE, BigDecimal::add);
+        .stream().map(Income::getValue).reduce(BigDecimal.ZERO, BigDecimal::add);
 
     BigDecimal balance = totalIncome.subtract(totalExpense);
 
