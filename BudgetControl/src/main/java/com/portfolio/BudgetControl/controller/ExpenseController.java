@@ -10,6 +10,8 @@ import com.portfolio.BudgetControl.entity.User;
 import com.portfolio.BudgetControl.service.ExpenseService;
 import java.util.List;
 import java.util.stream.Collectors;
+
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -43,7 +45,7 @@ public class ExpenseController {
   }
 
   @PostMapping
-  public ExpenseDto createExpense(@RequestBody ExpenseCreationDto expenseDto
+  public ExpenseDto createExpense(@RequestBody @Valid ExpenseCreationDto expenseDto
       , @AuthenticationPrincipal User user){
 
     return ExpenseDto.fromEntity(expenseService.createExpense(expenseDto.toEntity(), user));

@@ -8,6 +8,8 @@ import com.portfolio.BudgetControl.entity.User;
 import com.portfolio.BudgetControl.service.IncomeService;
 import java.util.List;
 import java.util.stream.Collectors;
+
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -41,7 +43,7 @@ public class IncomeController {
   }
 
   @PostMapping
-  public IncomeDto createIncome(@RequestBody IncomeCreationDto incomeDto, @AuthenticationPrincipal User user){
+  public IncomeDto createIncome(@RequestBody @Valid IncomeCreationDto incomeDto, @AuthenticationPrincipal User user){
     return IncomeDto.fromEntity(incomeService.createIncome(incomeDto.toEntity(), user));
   }
 
