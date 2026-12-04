@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class WhatsAppWebhookController {
 
 
-    @Value("${WHATSAPP_VERIFY_TOKEN}")
+    @Value("${whatsapp.verify-token}")
     private String verifyToken;
 
     @GetMapping(produces = "text/plain")
