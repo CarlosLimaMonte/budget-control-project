@@ -1,6 +1,9 @@
 package com.portfolio.BudgetControl.service;
 
 
+import com.portfolio.BudgetControl.converter.Converter;
+import com.portfolio.BudgetControl.entity.Dto.ExpenseCreationDto;
+import com.portfolio.BudgetControl.entity.Dto.ExpenseDto;
 import com.portfolio.BudgetControl.entity.Expense;
 import com.portfolio.BudgetControl.entity.User;
 import com.portfolio.BudgetControl.exception.ExpenseNotFoundException;
@@ -17,10 +20,12 @@ import org.springframework.stereotype.Service;
 public class ExpenseService {
 
   private final ExpenseRepository expenseRepository;
+  private final UserService userService;
 
   @Autowired
-  public ExpenseService(ExpenseRepository expenseRepository) {
+  public ExpenseService(ExpenseRepository expenseRepository, UserService userService) {
     this.expenseRepository = expenseRepository;
+      this.userService = userService;
   }
 
   public Expense createExpense(Expense expense, User user) {
@@ -67,6 +72,20 @@ public class ExpenseService {
     );
 
   }
+  
+  public ExpenseDto createExpenseByMessage(String text, String sender){
+
+    ExpenseCreationDto expense =
+            Converter.receiveStringConverterToExpenseCreationDto(text);
+    
+    System.out.println(sender);
+
+    User user = userService.findUserByWhatsappNumber(sender);
+
+    
+    return ExpenseDto.fromEntity(createExpense(expense.toEntity(), user));
+    
+    }
 
 
 

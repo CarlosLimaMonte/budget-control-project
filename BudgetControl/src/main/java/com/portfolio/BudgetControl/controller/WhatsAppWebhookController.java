@@ -1,20 +1,45 @@
 package com.portfolio.BudgetControl.controller;
 
+import com.portfolio.BudgetControl.converter.Converter;
+import com.portfolio.BudgetControl.entity.Dto.ExpenseCreationDto;
+import com.portfolio.BudgetControl.entity.Dto.ExpenseDto;
+import com.portfolio.BudgetControl.entity.User;
+import com.portfolio.BudgetControl.service.ExpenseService;
+import com.portfolio.BudgetControl.service.UserService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
+import java.util.HexFormat;
 
 @RestController
 @RequestMapping("/webhooks/whatsapp")
 public class WhatsAppWebhookController {
 
-
+    
+    private final JsonMapper jsonMapper;
+    private final UserService userService;
+    private final ExpenseService expenseService;
+    
     @Value("${whatsapp.verify-token}")
     private String verifyToken;
+
+    @Value("${whatsapp.app-secret:}")
+    private String appSecret;
+
+    public WhatsAppWebhookController(JsonMapper jsonMapper, UserService userService, ExpenseService expenseService) {
+        this.jsonMapper = jsonMapper;
+        this.userService = userService;
+        this.expenseService = expenseService;
+    }
 
     @GetMapping(produces = "text/plain")
     public ResponseEntity<String> verifyWebhook(
@@ -33,6 +58,60 @@ public class WhatsAppWebhookController {
 
         // Caso contrário:
         // retornar 403.
+    }
+
+    @PostMapping
+    public ResponseEntity<Void> receiveWebhook(
+            @RequestHeader(value = "X-Hub-Signature-256", required = false)
+            String signature,
+            @RequestBody byte[] payload) throws GeneralSecurityException {
+
+        if (appSecret.isBlank()) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
+        }
+
+        if (signature == null || !signature.matches("sha256=[0-9a-fA-F]{64}")) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        Mac mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec(appSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+
+        byte[] expectedSignature = mac.doFinal(payload);
+        byte[] receivedSignature = HexFormat.of().parseHex(signature.substring("sha256=".length()));
+
+        if (!MessageDigest.isEqual(expectedSignature, receivedSignature)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        JsonNode event = jsonMapper.readTree(payload);
+
+        for (JsonNode entry : event.path("entry")) {
+            for (JsonNode change : entry.path("changes")) {
+                for (JsonNode message : change.path("value").path("messages")) {
+                    if (!"text".equals(message.path("type").asText())) {
+                        continue;
+                    }
+
+                    String messageId = message.path("id").asText();
+                    String sender = message.path("from").asText();
+                    String text = message.path("text").path("body").asText();
+
+                    if (!text.stripLeading().matches("(?is)^gasto(?:\\s.*)?$")) {
+                        continue;
+                    }
+
+                    ExpenseDto expense = expenseService.createExpenseByMessage(text, sender);
+                    
+                    System.out.println(expense);
+                    System.out.println(messageId);
+                    System.out.println(sender);
+                    System.out.println(text);
+                }
+            }
+        }
+                
+        return ResponseEntity.ok().build();
     }
 
     @GetMapping("/teste")

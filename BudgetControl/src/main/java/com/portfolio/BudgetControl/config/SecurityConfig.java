@@ -43,6 +43,8 @@ public class SecurityConfig {
         .authorizeHttpRequests(
             auth -> auth
                 .requestMatchers("/auth/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/privacidade.html").permitAll()
+                .requestMatchers("/webhooks/whatsapp").permitAll()
                 .requestMatchers(HttpMethod.GET, "/webhooks/whatsapp").permitAll()
                 .requestMatchers(HttpMethod.GET, "/webhooks/whatsapp/teste").permitAll()
                 .anyRequest().authenticated()

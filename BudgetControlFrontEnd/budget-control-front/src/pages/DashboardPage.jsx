@@ -3,8 +3,31 @@ import { createExpense, getExpenses, deleteExpense } from "../services/expenseSe
 import { createIncome, getIncomes, deleteIncome } from "../services/incomeService"
 import { getSummary } from "../services/summaryService";
 import "./DashboardPage.css";
+import { linkWhatsappNumber } from "../services/authService";
 
 function DashboardPage({onLogout}){
+    const [linkStatus, setLinkStatus] = useState("");
+    const [linkPending, setLinkPending] = useState(false);
+
+    async function handleLinkNumber(event) {
+        event.preventDefault();
+        const number = event.currentTarget.elements.whatsapp.value
+            .trim().replace(/[\s()-]/g, "").replace(/^\+/, "");
+        if (!/^[1-9]\d{7,14}$/.test(number)) {
+            setLinkStatus("Informe o código do país, o DDD e o número.");
+            return;
+        }
+        setLinkPending(true);
+        setLinkStatus("");
+        try {
+            await linkWhatsappNumber(number);
+            setLinkStatus("Número vinculado à sua conta.");
+        } catch (error) {
+            setLinkStatus(error.message);
+        } finally {
+            setLinkPending(false);
+        }
+    }
     const [expenses, setExpenses] = useState([]);
     const [incomes, setIncomes] = useState([]);
     const [monthlySummary, setMonthlySummary] = useState("");
@@ -294,6 +317,19 @@ function DashboardPage({onLogout}){
                         </div>
                     </div>      
                 </div>
+                <details className="creationDiv">
+                    <summary>Vincular WhatsApp</summary>
+                    <form className="createForm" onSubmit={handleLinkNumber}>
+                        <label htmlFor="whatsapp">Número com código do país e DDD</label>
+                        <input id="whatsapp" name="whatsapp" type="tel" autoComplete="tel"
+                            placeholder="+55 (81) 99999-9999" required disabled={linkPending}
+                            onChange={() => setLinkStatus("")} />
+                        <button className="creationDivButton" type="submit" disabled={linkPending}>
+                            {linkPending ? "Vinculando..." : "Vincular número"}
+                        </button>
+                        <p role="status">{linkStatus}</p>
+                    </form>
+                </details>
                 {!clicado ?
                 <div className="creationDiv">
                     <h2>Nova Despesa</h2>
@@ -352,7 +388,7 @@ function DashboardPage({onLogout}){
                                     <p>Categoria: {income.categoryIncomes}</p>
                                     <p>{income.dateTime.split("-").reverse().join("/")}</p>
                                 </div>
-                                <button className="buttonDelete" onClick={(e) => deleteHandleExpense(e, expense.id)}>Delete</button>
+                                <button className="buttonDelete" onClick={(e) => deleteHandleIncome(e, income.id)}>Delete</button>
                             </div>
                         </div>
                         ))}
@@ -377,7 +413,7 @@ function DashboardPage({onLogout}){
                                     <p>Categoria: {expense.categoryExpenses}</p>
                                     <p>{expense.dateTime.split("-").reverse().join("/")}</p>
                                 </div>
-                                <button className="buttonDelete" onClick={(e) => deleteHandleIncome(e, income.id)}>Delete</button>
+                                <button className="buttonDelete" onClick={(e) => deleteHandleExpense(e, expense.id)}>Delete</button>
                             </div>
                         </div>
                         ))}

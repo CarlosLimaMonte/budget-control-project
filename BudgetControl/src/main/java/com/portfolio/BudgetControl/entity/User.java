@@ -27,6 +27,9 @@ public class User implements UserDetails {
   private String email;
 
   private String password;
+  
+  @Column(unique = true, nullable = true)
+  private String whatsappNumber;
 
   @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
   private List<Expense> expenseList;
@@ -77,6 +80,14 @@ public class User implements UserDetails {
 
   public void setIncomeList(List<Income> incomeList) {
     this.incomeList = incomeList;
+  }
+
+  public String getWhatsappNumber() {
+    return whatsappNumber;
+  }
+
+  public void setWhatsappNumber(String whatsappNumber) {
+    this.whatsappNumber = whatsappNumber;
   }
 
   @Override
