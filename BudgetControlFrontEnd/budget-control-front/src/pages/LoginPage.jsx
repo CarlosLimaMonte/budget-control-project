@@ -1,104 +1,61 @@
 import { useState } from "react";
-import { login, register} from "../services/authService";
+import { login, register } from "../services/authService";
 import "./LoginPage.css";
 
-function LoginPage ({onLogin, onRegisterClick, hasAccount}){
-
+export default function LoginPage({ onLogin, onRegisterClick, hasAccount }) {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
-    const [message, setMessage] = useState("");
+    const [notice, setNotice] = useState(null);
+    const [pending, setPending] = useState(false);
 
-    async function handleLogin(e) {
-
-        e.preventDefault();
-
-        try{
-            const data = await login(email, password);
-
-            localStorage.setItem("token", data.token);
-
-            setMessage("Login realizado com sucesso!");
-
-            onLogin();
-
-        }catch(error){
-
-            setMessage(error.message)
-
-        }
-        
-    }
-
-    async function handleRegister(e) {
-        e.preventDefault();
-
+    async function submit(event) {
+        event.preventDefault();
+        setPending(true);
+        setNotice(null);
         try {
-            await register(email, password);
-
-            setPassword("");
-
-            setMessage("Registro realizado! Faça login");
-
-            onRegisterClick();
+            if (hasAccount) {
+                const data = await login(email, password);
+                localStorage.setItem("token", data.token);
+                onLogin();
+            } else {
+                await register(email, password);
+                setPassword("");
+                onRegisterClick();
+                setNotice({ text: "Conta criada. Entre com seu e-mail e sua senha." });
+            }
         } catch (error) {
-            setMessage(error.message);
+            setNotice({ text: error.message, error: true });
+        } finally {
+            setPending(false);
         }
     }
 
-    function changeToRegister() {
-        onRegisterClick();
-    }
-
-
-    if (hasAccount){
-            return(
-        <div className="principalDivLogin">
-            <div className="loginPageItens">
-                <h1>Controle de Gastos!</h1>
-                <div className="divCentralLogin">
-                    <h2>Login</h2>
-                    <form onSubmit={handleLogin} className="form">
-                        <input type="email" placeholder="email" value={email} onChange={(e) => setEmail(e.target.value)}/>
-
-                        <input type="password" placeholder="senha" value={password} onChange={(e) => setPassword(e.target.value)} />
-                        
-                        <button type="submit">Entrar</button>
-                        
-                    </form>
-                    <a href="#" onClick={changeToRegister}>Não tem uma conta? Clique aqui</a>
-                </div>
-                <p>{message}</p>
-            </div>
-        </div>
-    )
-
-    } else {
-        return (
-        <div className="principalDivLogin">
-            <div className="loginPageItens">
-            <h1>Controle de Gastos!</h1>
-                <div className="divCentralLogin">
-                    <h2>Register</h2>
-                    <form onSubmit={handleRegister} className="form">
-                        <input type="email" placeholder="email" value={email} onChange={(e) => setEmail(e.target.value)}/>
-
-                        <input type="password" placeholder="senha" value={password} onChange={(e) => setPassword(e.target.value)} />
-
-                        <button type="submit">Registrar</button>
-                        
-                    </form>
-                    <a onClick={changeToRegister}>Já possui uma conta? Faça o login aqui</a>
-                </div>
-            </div>
-            <p>{message}</p>
-
-        </div>
-        )
-    }
-
-
-    }
-
-
-
-export default LoginPage;
+    return (
+        <main className="login-screen">
+            <div className="brand"><span aria-hidden="true">▥</span> Budget Control</div>
+            <section className="panel login-panel" aria-labelledby="login-title">
+                <h1 id="login-title">{hasAccount ? "Entrar" : "Criar conta"}</h1>
+                <form onSubmit={submit} className="stack">
+                    <label>E-mail
+                        <input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
+                    </label>
+                    <label>Senha
+                        <input type="password" autoComplete={hasAccount ? "current-password" : "new-password"} required
+                            value={password} onChange={(event) => setPassword(event.target.value)} />
+                    </label>
+                    <button className="primary" type="submit" disabled={pending}>
+                        {pending ? "Aguarde…" : hasAccount ? "Entrar" : "Cadastrar"}
+                    </button>
+                </form>
+                {notice && <p role={notice.error ? "alert" : "status"} className={notice.error ? "error" : "muted"}>{notice.text}</p>}
+                <button className="secondary" type="button" disabled={pending} onClick={() => {
+                    setNotice(null);
+                    setPassword("");
+                    onRegisterClick();
+                }}>
+                    {hasAccount ? "Criar uma conta" : "Voltar para entrar"}
+                </button>
+            </section>
+        </main>
+    );
+}

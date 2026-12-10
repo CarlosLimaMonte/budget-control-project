@@ -1,426 +1,303 @@
-import { useState, useEffect} from "react";
+import { useEffect, useState } from "react";
 import { createExpense, getExpenses, deleteExpense } from "../services/expenseService";
-import { createIncome, getIncomes, deleteIncome } from "../services/incomeService"
+import { createIncome, getIncomes, deleteIncome } from "../services/incomeService";
 import { getSummary } from "../services/summaryService";
+import { getWhatsappLinkStatus, requestWhatsappVerificationCode } from "../services/authService";
 import "./DashboardPage.css";
-import { linkWhatsappNumber } from "../services/authService";
 
-function DashboardPage({onLogout}){
+const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const months = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+const types = {
+    expense: {
+        categoryField: "categoryExpenses",
+        categories: { FEIRA: "Feira", ESSENCIAL: "Essencial", LAZER: "Lazer", OUTROS: "Outros" },
+        create: createExpense,
+        remove: deleteExpense,
+        singular: "despesa",
+        plural: "Despesas"
+    },
+    income: {
+        categoryField: "categoryIncomes",
+        categories: { SALARIO: "Salário", RENDA_EXTRA: "Renda extra", OUTROS: "Outros" },
+        create: createIncome,
+        remove: deleteIncome,
+        singular: "receita",
+        plural: "Receitas"
+    }
+};
+
+function WhatsAppLink() {
+    const [code, setCode] = useState("");
+    const [error, setError] = useState("");
+    const [pending, setPending] = useState(false);
+    const [requestedNumber, setRequestedNumber] = useState("");
+    const [checking, setChecking] = useState(false);
     const [linkStatus, setLinkStatus] = useState("");
-    const [linkPending, setLinkPending] = useState(false);
+    const destination = import.meta.env.VITE_WHATSAPP_NUMBER || "15551795111";
+    const command = "vincular " + code;
 
-    async function handleLinkNumber(event) {
+    async function generate(event) {
         event.preventDefault();
-        const number = event.currentTarget.elements.whatsapp.value
+        const number = new FormData(event.currentTarget).get("whatsapp")
             .trim().replace(/[\s()-]/g, "").replace(/^\+/, "");
-        if (!/^[1-9]\d{7,14}$/.test(number)) {
-            setLinkStatus("Informe o código do país, o DDD e o número.");
+        setCode("");
+        setLinkStatus("");
+        if (!/^\d{12}$/.test(number)) {
+            setError("Informe os 12 dígitos do número usado no WhatsApp, com código do país e DDD.");
             return;
         }
-        setLinkPending(true);
+        setError("");
+        setPending(true);
+        try {
+            setCode(await requestWhatsappVerificationCode(number));
+            setRequestedNumber(number);
+        } catch (failure) {
+            setError(failure.message);
+        } finally {
+            setPending(false);
+        }
+    }
+
+    async function checkLink() {
+        setChecking(true);
+        setError("");
         setLinkStatus("");
         try {
-            await linkWhatsappNumber(number);
-            setLinkStatus("Número vinculado à sua conta.");
-        } catch (error) {
-            setLinkStatus(error.message);
+            const { whatsappNumber } = await getWhatsappLinkStatus();
+            if (whatsappNumber === requestedNumber) {
+                setCode("");
+                setLinkStatus("WhatsApp vinculado com sucesso.");
+            } else {
+                setLinkStatus("Ainda aguardando o vínculo. Confira se enviou o código pelo número informado e tente novamente.");
+            }
+        } catch (failure) {
+            setError(failure instanceof TypeError
+                ? "Não foi possível verificar o vínculo. Tente novamente."
+                : failure.message);
         } finally {
-            setLinkPending(false);
-        }
-    }
-    const [expenses, setExpenses] = useState([]);
-    const [incomes, setIncomes] = useState([]);
-    const [monthlySummary, setMonthlySummary] = useState("");
-    const [message, setMessage] = useState("");
-    const [loading, setLoading] = useState(true);
-
-    const [name, setName] = useState("");
-    const [value, setValue] = useState("");
-    const [categoryExpenses, setCategoryExpenses] = useState("OUTROS");
-    const [categoryIncomes, setCategoryIncomes] = useState("OUTROS");
-
-    const [dateTime, setDateTime] = useState("");
-    const [clicado, setClicado] = useState(true);
-
-    const [year, setYear] = useState(new Date().getFullYear());
-    const [month, setMonth] = useState("");
-
-    const monthNames = [
-    "Janeiro",
-    "Fevereiro",
-    "Março",
-    "Abril",
-    "Maio",
-    "Junho",
-    "Julho",
-    "Agosto",
-    "Setembro",
-    "Outubro",
-    "Novembro",
-    "Dezembro"
-    ];
-
-    
-    async function loadExpenses() {
-
-        try {
-
-            setLoading(true);
-            
-            const data = await getExpenses();
-
-            setExpenses(data);
-
-            setMessage("");
-
-
-        } catch (error) {
-            
-            setMessage(error.message);
-
-        } finally {
-            setLoading(false);
-        }
-        
-    }
-
-    async function handleCreateExpense(e) {
-
-        e.preventDefault();
-
-        try {
-            const newExpense = {
-                name,
-                value: Number(value),
-                categoryExpenses,
-                dateTime
-            };
-
-            await createExpense(newExpense);
-
-            await loadExpenses();
-
-            await loadSummary();
-
-            setName("");
-            setValue("");
-            setCategoryExpenses("OUTROS");
-            setDateTime("");
-
-
-            setMessage("Despesa criada com sucesso!")
-            
-            
-        } catch (error) {
-            
-            setMessage(error.message);
-
-        }
-        
-    }
-
-    async function deleteHandleExpense(e, expenseId) {
-
-        e.preventDefault();
-
-        try {
-            
-            await deleteExpense(expenseId);
-
-            await loadExpenses();
-
-            await loadSummary();
-
-            setMessage("Despesa deletada!")
-
-        } catch (error) {
-            
-            setMessage(error.message)
-
-        }
-        
-    }
-    
-    async function loadIncomes() {
-        try {
-            setLoading(true)
-
-            const data = await getIncomes();
-
-            setIncomes(data);
-
-            setMessage("");
-
-
-        } catch (error) {
-            setMessage(error.message)
-        } finally {
-            setLoading(false)
+            setChecking(false);
         }
     }
 
-    async function deleteHandleIncome(e, incomeId) {
-
-        e.preventDefault();
-
-        try {
-            
-            await deleteIncome(incomeId);
-
-            await loadIncomes();
-
-            await loadSummary();
-
-            setMessage("Receota deletada!")
-
-        } catch (error) {
-            
-            setMessage(error.message)
-
-        }
-        
-    }
-
-    async function handleCreateIncome(e) {
-
-        e.preventDefault();
-
-        try {
-            const newIncome = {
-                name,
-                value: Number(value),
-                categoryIncomes,
-                dateTime
-            };
-
-            await createIncome(newIncome);
-
-            await loadIncomes();
-
-            await loadSummary();
-
-            setName("");
-            setValue("");
-            setCategoryIncomes("OUTROS");
-            setDateTime("");
-
-
-            setMessage("Ganho criado com sucesso!")
-            
-            
-        } catch (error) {
-            
-            setMessage(error.message);
-
-        }
-        
-    }
-
-    async function loadSummary() {
-        try {
-            const data = await getSummary(year, month);
-
-            console.log(data);
-
-            setMonthlySummary(data);
-
-            setMessage("");
-
-        } catch (error) {
-            setMessage(error.message);
-        } 
-        
-    }
-
-
-    useEffect(() => {
-        loadExpenses();
-        loadIncomes();
-        loadSummary();
-    }, []);
-
-    useEffect(() => {
-        loadSummary();
-    }, [month, year]);
-
-
-    return(
-
-        <div className="DashboardPage">
-            <div className="headerDiv">
-                <header>
-                    <h3>Controle<br />de Gastos</h3>
-                    <h1>Dashboard</h1>
-                    <button onClick={onLogout} className="buttonSair">Sair</button>
-                </header>
-            </div>    
-            <div className="divGridPrincipal">
-                <div className="dashboardResumeDiv">
-                    <div className="monthlyForm">
-                        <select value={month} onChange={(e) => setMonth(e.target.value)}>
-                            <option value="">Mês</option>
-                            <option value="1">Janeiro</option>
-                            <option value="2">Fevereiro</option>
-                            <option value="3">Março</option>
-                            <option value="4">Abril</option>
-                            <option value="5">Maio</option>
-                            <option value="6">Junho</option>
-                            <option value="7">Julho</option>
-                            <option value="8">Agosto</option>
-                            <option value="9">Setembro</option>
-                            <option value="10">Outubro</option>
-                            <option value="11">Novembro</option>
-                            <option value="12">Dezembro</option>
-                        </select>
-                        <input type="number"min={2000} max={2100} value={year}
-                        onChange={(e) => setYear(e.target.value)} />
-                    </div>
-
-                    <div className="titleDespesas">
-                        {Boolean(month) ? <div><h3>Resumo de {monthNames[month-1]} de {year}</h3></div> : <div><h3>Resumo de {year}</h3></div>}
-                    </div>
-
-                    <div className="titleDespesas">
-                        <div>
-                            <h3>Total de despesas</h3>
-                        {Boolean(monthlySummary) ? <strong>{monthlySummary.totalExpense.toLocaleString(
-                            "pt-BR",
-                                {
-                                    style: "currency",
-                                    currency: "BRL"
-                                }
-                            )}</strong> : <strong>R$ 00,00</strong>}
-                        </div>
-                    </div>
-                    <div className="titleDespesas">
-                        <div>
-                            <h3>Total de Receitas</h3>
-                            {Boolean(monthlySummary) ? <strong>{monthlySummary.totalIncome.toLocaleString(
-                            "pt-BR",
-                                {
-                                    style: "currency",
-                                    currency: "BRL"
-                                }
-                            )}</strong> : <strong>R$ 00,00</strong>}
-                        </div>
-                    </div>
-                    <div className="titleDespesas">
-                        <div>
-                            <h3>Balanço</h3>
-                            {Boolean(monthlySummary) ? <strong>{monthlySummary.balance.toLocaleString(
-                            "pt-BR",
-                                {
-                                    style: "currency",
-                                    currency: "BRL"
-                                }
-                            )}</strong> : <strong>R$ 00,00</strong>}
-                        </div>
-                    </div>      
+    return (
+        <section id="whatsapp" className="panel whatsapp-panel">
+            <h2>Vincular WhatsApp</h2>
+            <p className="muted">Vincule seu número para registrar despesas e receitas pela conversa.</p>
+            <form className="stack" onSubmit={generate}>
+                <label htmlFor="whatsapp-number">Seu número com código do país e DDD</label>
+                <input id="whatsapp-number" name="whatsapp" type="tel" autoComplete="tel"
+                    placeholder="+55 (81) 1234-5678" required disabled={pending || checking}
+                    onChange={() => { setCode(""); setError(""); setLinkStatus(""); }} />
+                <button className="secondary" type="submit" disabled={pending || checking}>
+                    {pending ? "Gerando código…" : "Gerar código"}
+                </button>
+            </form>
+            {error && <p role="alert" className="error">{error}</p>}
+            {code && (
+                <div className="command stack">
+                    <code>{command}</code>
+                    <p>Envie o comando pelo número informado em até 10 minutos.</p>
+                    <a className="action primary" href={"https://wa.me/" + destination + "?text=" + encodeURIComponent(command)}
+                        target="_blank" rel="noopener noreferrer">Abrir WhatsApp ↗</a>
+                    <button className="secondary" type="button" onClick={checkLink} disabled={checking}>
+                        {checking ? "Verificando vínculo…" : "Já enviei o código"}
+                    </button>
                 </div>
-                <details className="creationDiv">
-                    <summary>Vincular WhatsApp</summary>
-                    <form className="createForm" onSubmit={handleLinkNumber}>
-                        <label htmlFor="whatsapp">Número com código do país e DDD</label>
-                        <input id="whatsapp" name="whatsapp" type="tel" autoComplete="tel"
-                            placeholder="+55 (81) 99999-9999" required disabled={linkPending}
-                            onChange={() => setLinkStatus("")} />
-                        <button className="creationDivButton" type="submit" disabled={linkPending}>
-                            {linkPending ? "Vinculando..." : "Vincular número"}
-                        </button>
-                        <p role="status">{linkStatus}</p>
-                    </form>
-                </details>
-                {!clicado ?
-                <div className="creationDiv">
-                    <h2>Nova Despesa</h2>
-                    <form onSubmit={handleCreateExpense} className="createForm">
-                        <input required type="text" placeholder="Nome" value={name} onChange={((e) => setName(e.target.value))}/>
-                        <input required type="number" step="0.01" placeholder="Valor" value={value} onChange={((e) => setValue(e.target.value))}/>
-                        <select value={categoryExpenses} onChange={((e) => setCategoryExpenses(e.target.value))}>
-                            <option value="FEIRA">Feira</option>
-                            <option value="ESSENCIAL">Essencial</option>
-                            <option value="LAZER">Lazer</option>
-                            <option value="OUTROS">Outros</option>
-                        </select>
-
-                        <input required type="date" value={dateTime} onChange={((e) => setDateTime(e.target.value))} />
-
-                        <button type="submit" className="creationDivButton">Adicionar despesa</button>
-                        <p>{message}</p>
-                    </form>
-                </div> :
-                <div className="creationDiv">
-                    <h2>Nova Receita</h2>
-                    <form onSubmit={handleCreateIncome} className="createForm">
-                        <input required type="text" placeholder="Nome" value={name} onChange={((e) => setName(e.target.value))}/>
-                        <input required type="number" step="0.01" placeholder="Valor" value={value} onChange={((e) => setValue(e.target.value))}/>
-                        <select value={categoryIncomes} onChange={((e) => setCategoryIncomes(e.target.value))}>
-                            <option value="SALARIO">Salário</option>
-                            <option value="RENDA_EXTRA">Renda Extra</option>
-                            <option value="OUTROS">Outros</option>
-                        </select>
-
-                        <input required type="date" value={dateTime} onChange={((e) => setDateTime(e.target.value))} />
-
-                        <button type="submit" className="creationDivButton">Adicionar receita</button>
-                        <p>{message}</p>
-                    </form>
-                </div>}
-
-                {loading && (<p>Carregando despesas...</p>)}
-
-                {clicado ? <div className="todasDespesas"> 
-                    <div className="buttonsTabDiv">
-                    <button className={!clicado ? "activeButtonTab" : "deactiveTabButton"} onClick={() => setClicado(!clicado)} disabled={!clicado ? true : false}>Despesas</button>
-                    <button className={clicado ? "activeButtonTab" : "deactiveTabButton"} onClick={() => setClicado(!clicado)} disabled={clicado ? true : false}>Receita</button>
-                    </div>
-                        {incomes.map((income) => (
-                        <div className="expenseCard">
-                            <div key={income.id} className="expense">
-                                <div className="informationExpense">
-                                    <h4>{income.name}</h4>
-                                    <p>{income.value.toLocaleString(
-                                        "pt-BR", {
-                                            style: "currency",
-                                            currency: "BRL"
-                                        }
-                                    )}</p>
-                                    <p>Categoria: {income.categoryIncomes}</p>
-                                    <p>{income.dateTime.split("-").reverse().join("/")}</p>
-                                </div>
-                                <button className="buttonDelete" onClick={(e) => deleteHandleIncome(e, income.id)}>Delete</button>
-                            </div>
-                        </div>
-                        ))}
-                </div> :
-                <div className="todasDespesas">   
-                    <div className="buttonsTabDiv">
-                    <button className={!clicado ? "activeButtonTab" : "deactiveTabButton"} onClick={() => setClicado(!clicado)} disabled={!clicado ? true : false}>Despesas</button>
-                    <button className={clicado ? "activeButtonTab" : "deactiveTabButton"} onClick={() => setClicado(!clicado)} disabled={clicado ? true : false}>Receita</button>
-                    </div>
-                    
-                        {expenses.map((expense) => (
-                        <div className="expenseCard">
-                            <div key={expense.id} className="expense">
-                                <div className="informationExpense">
-                                    <h4>{expense.name}</h4>
-                                    <p>{expense.value.toLocaleString(
-                                        "pt-BR", {
-                                            style: "currency",
-                                            currency: "BRL"
-                                        }
-                                    )}</p>
-                                    <p>Categoria: {expense.categoryExpenses}</p>
-                                    <p>{expense.dateTime.split("-").reverse().join("/")}</p>
-                                </div>
-                                <button className="buttonDelete" onClick={(e) => deleteHandleExpense(e, expense.id)}>Delete</button>
-                            </div>
-                        </div>
-                        ))}
-                </div>}
-            </div>
-        </div>
-    )
+            )}
+            <p role="status" className="muted">{linkStatus}</p>
+        </section>
+    );
 }
 
-export default DashboardPage;
+export default function DashboardPage({ onLogout }) {
+    const [kind, setKind] = useState("expense");
+    const [items, setItems] = useState({ expense: [], income: [] });
+    const [summary, setSummary] = useState(null);
+    const [year, setYear] = useState(String(new Date().getFullYear()));
+    const [month, setMonth] = useState("");
+    const [revision, setRevision] = useState(0);
+    const [loading, setLoading] = useState(true);
+    const [listErrors, setListErrors] = useState({});
+    const [summaryError, setSummaryError] = useState("");
+    const [notice, setNotice] = useState(null);
+    const [busy, setBusy] = useState(false);
+    const selected = types[kind];
+
+    useEffect(() => {
+        let active = true;
+        Promise.allSettled([getExpenses(), getIncomes()]).then(([expenses, incomes]) => {
+            if (!active) return;
+            setItems({
+                expense: expenses.status === "fulfilled" ? expenses.value : [],
+                income: incomes.status === "fulfilled" ? incomes.value : []
+            });
+            setListErrors({
+                expense: expenses.status === "rejected" ? expenses.reason.message : "",
+                income: incomes.status === "rejected" ? incomes.reason.message : ""
+            });
+            setLoading(false);
+        });
+        return () => { active = false; };
+    }, [revision]);
+
+    useEffect(() => {
+        if (!/^\d{4}$/.test(year) || Number(year) < 2000 || Number(year) > 2100) return;
+        let active = true;
+        getSummary(year, month)
+            .then((value) => { if (active) setSummary(value); })
+            .catch((error) => { if (active) setSummaryError(error.message); });
+        return () => { active = false; };
+    }, [year, month, revision]);
+
+    function refresh() {
+        setLoading(true);
+        setSummaryError("");
+        setRevision((value) => value + 1);
+    }
+
+    async function save(event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const fields = new FormData(form);
+        setBusy(true);
+        setNotice(null);
+        try {
+            await selected.create({
+                name: fields.get("name").trim(),
+                value: Number(fields.get("value")),
+                [selected.categoryField]: fields.get("category"),
+                dateTime: fields.get("date")
+            });
+            form.reset();
+            refresh();
+            setNotice({ text: "Lançamento registrado." });
+        } catch (error) {
+            setNotice({ text: error.message, error: true });
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function remove(id) {
+        setBusy(true);
+        setNotice(null);
+        try {
+            await selected.remove(id);
+            refresh();
+            setNotice({ text: "Lançamento excluído." });
+        } catch (error) {
+            setNotice({ text: error.message, error: true });
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    return (
+        <>
+            <header className="topbar">
+                <div className="shell topbar-inner">
+                    <a className="brand" href="#overview"><span aria-hidden="true">▥</span> Budget Control</a>
+                    <nav aria-label="Navegação do painel">
+                        <a href="#transactions">Lançamentos</a>
+                        <a href="#whatsapp">WhatsApp</a>
+                        <button type="button" className="secondary compact" onClick={onLogout}>Sair</button>
+                    </nav>
+                </div>
+            </header>
+
+            <main className="shell dashboard" id="overview">
+                <section aria-labelledby="overview-title">
+                    <div className="section-heading">
+                        <h1 id="overview-title">Visão geral</h1>
+                        <div className="filters">
+                            <label>Mês
+                                <select value={month} onChange={(event) => {
+                                    setMonth(event.target.value);
+                                    setSummary(null);
+                                    setSummaryError("");
+                                }}>
+                                    <option value="">Ano inteiro</option>
+                                    {months.map((name, index) => <option key={name} value={index + 1}>{name}</option>)}
+                                </select>
+                            </label>
+                            <label>Ano
+                                <input type="number" min="2000" max="2100" value={year} onChange={(event) => {
+                                    setYear(event.target.value);
+                                    setSummary(null);
+                                    setSummaryError("");
+                                }} />
+                            </label>
+                        </div>
+                    </div>
+                    <div className="metrics">
+                        {[
+                            ["Saldo", summary?.balance, "balance"],
+                            ["Receitas", summary?.totalIncome, "income"],
+                            ["Despesas", summary?.totalExpense, "expense"]
+                        ].map(([label, value, style]) => (
+                            <div className={"panel metric " + style} key={label}>
+                                <h2>{label}</h2>
+                                <strong>{value == null ? "—" : currency.format(value)}</strong>
+                            </div>
+                        ))}
+                    </div>
+                    {summaryError && <p className="error" role="alert">{summaryError}</p>}
+                </section>
+
+                <div className="dashboard-grid">
+                    <section id="transactions" className="panel">
+                        <div className="section-heading">
+                            <h2>Lançamentos</h2>
+                            <button className="secondary compact" type="button" onClick={refresh} disabled={loading || busy}>Atualizar</button>
+                        </div>
+                        <div className="segments" aria-label="Tipo de lançamento">
+                            {Object.entries(types).map(([key, type]) => (
+                                <button key={key} type="button" disabled={busy} aria-pressed={kind === key}
+                                    onClick={() => { setKind(key); setNotice(null); }}>
+                                    {type.plural}
+                                </button>
+                            ))}
+                        </div>
+                        {notice && <p role={notice.error ? "alert" : "status"} className={notice.error ? "error" : "muted"}>{notice.text}</p>}
+                        {loading ? <p role="status" className="empty">Carregando lançamentos…</p>
+                            : listErrors[kind] ? <p role="alert" className="error">{listErrors[kind]}</p>
+                            : items[kind].length === 0 ? <p className="empty">Nenhum lançamento nesta aba.</p>
+                            : (
+                                <ul className="transactions">
+                                    {items[kind].map((item) => (
+                                        <li key={item.id}>
+                                            <div>
+                                                <strong>{item.name}</strong>
+                                                <small>{selected.categories[item[selected.categoryField]] || item[selected.categoryField]} · {item.dateTime.split("-").reverse().join("/")}</small>
+                                            </div>
+                                            <span className={kind}>{currency.format(item.value)}</span>
+                                            <button className="delete-button compact" type="button" disabled={busy}
+                                                aria-label={"Excluir " + item.name} onClick={() => remove(item.id)}>Excluir</button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                    </section>
+
+                    <aside className="stack">
+                        <section className="panel">
+                            <h2>Nova {selected.singular}</h2>
+                            <form key={kind} className="stack" onSubmit={save}>
+                                <label>Descrição<input name="name" required minLength={3} maxLength={100} /></label>
+                                <label>Valor em reais<input name="value" type="number" min="0.01" max="999999.99" step="0.01" required /></label>
+                                <label>Categoria
+                                    <select name="category" defaultValue="OUTROS">
+                                        {Object.entries(selected.categories).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                                    </select>
+                                </label>
+                                <label>Data<input name="date" type="date" required /></label>
+                                <button className="primary" type="submit" disabled={busy}>Adicionar {selected.singular}</button>
+                            </form>
+                        </section>
+                        <WhatsAppLink />
+                    </aside>
+                </div>
+            </main>
+        </>
+    );
+}
