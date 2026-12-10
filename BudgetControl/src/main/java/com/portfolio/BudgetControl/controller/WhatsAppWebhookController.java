@@ -1,10 +1,8 @@
 package com.portfolio.BudgetControl.controller;
 
-import com.portfolio.BudgetControl.converter.Converter;
-import com.portfolio.BudgetControl.entity.Dto.ExpenseCreationDto;
-import com.portfolio.BudgetControl.entity.Dto.ExpenseDto;
 import com.portfolio.BudgetControl.entity.User;
 import com.portfolio.BudgetControl.service.ExpenseService;
+import com.portfolio.BudgetControl.service.IncomeService;
 import com.portfolio.BudgetControl.service.UserService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -26,8 +24,9 @@ public class WhatsAppWebhookController {
 
     
     private final JsonMapper jsonMapper;
-    private final UserService userService;
     private final ExpenseService expenseService;
+    private final IncomeService incomeService;
+    private final UserService userService;
     
     @Value("${whatsapp.verify-token}")
     private String verifyToken;
@@ -35,10 +34,11 @@ public class WhatsAppWebhookController {
     @Value("${whatsapp.app-secret:}")
     private String appSecret;
 
-    public WhatsAppWebhookController(JsonMapper jsonMapper, UserService userService, ExpenseService expenseService) {
+    public WhatsAppWebhookController(JsonMapper jsonMapper, UserService userService, ExpenseService expenseService, IncomeService incomeService, UserService userService1) {
         this.jsonMapper = jsonMapper;
-        this.userService = userService;
         this.expenseService = expenseService;
+        this.incomeService = incomeService;
+        this.userService = userService1;
     }
 
     @GetMapping(produces = "text/plain")
@@ -92,21 +92,23 @@ public class WhatsAppWebhookController {
                     if (!"text".equals(message.path("type").asText())) {
                         continue;
                     }
-
+    
                     String messageId = message.path("id").asText();
                     String sender = message.path("from").asText();
                     String text = message.path("text").path("body").asText();
-
-                    if (!text.stripLeading().matches("(?is)^gasto(?:\\s.*)?$")) {
-                        continue;
-                    }
-
-                    ExpenseDto expense = expenseService.createExpenseByMessage(text, sender);
                     
-                    System.out.println(expense);
-                    System.out.println(messageId);
-                    System.out.println(sender);
-                    System.out.println(text);
+                    if(text.stripLeading().matches("(?i)^vincular\\s+[0-9]{8}$")){
+                        
+                        userService.linkWhatsappNumberToUser(text.replaceAll("\\D", ""), sender);
+                        
+                    }
+                    
+                    if (text.stripLeading().matches("(?is)^gasto(?:\\s.*)?$"))  {
+                        var expenseOrIncome = expenseService.createExpenseByMessage(text, sender);
+                    } else if (text.stripLeading().matches("(?is)^receita(?:\\s.*)?$")) {
+                        var expenseOrIncome = incomeService.createIncomeByMessage(text, sender);
+                    }   
+                    
                 }
             }
         }

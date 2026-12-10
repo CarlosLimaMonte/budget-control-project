@@ -1,7 +1,9 @@
 package com.portfolio.BudgetControl.converter;
 
 import com.portfolio.BudgetControl.EnumClass.CategoryExpenses;
+import com.portfolio.BudgetControl.EnumClass.CategoryIncomes;
 import com.portfolio.BudgetControl.entity.Dto.ExpenseCreationDto;
+import com.portfolio.BudgetControl.entity.Dto.IncomeCreationDto;
 import com.portfolio.BudgetControl.exception.CategoryIsNotValidException;
 import com.portfolio.BudgetControl.exception.MessageIsNotCompleteException;
 import com.portfolio.BudgetControl.exception.ValueMustBeANumberException;
@@ -27,6 +29,21 @@ public class Converter {
 
     }
 
+    public static IncomeCreationDto receiveStringConverterToIncomeCreationDto(String receive){
+
+        verifyIfMessageIsValid(receive);
+
+        String[] words = receive.trim().split("\\s+", 4);
+
+        return new IncomeCreationDto(
+                words[3],
+                new BigDecimal(words[1].replace(",", ".")),
+                CategoryIncomes.valueOf(words[2].trim().toUpperCase()),
+                LocalDate.now()
+        );
+
+    }
+
     private static void verifyIfMessageIsValid(String message){
 
         if(message == null){
@@ -35,13 +52,13 @@ public class Converter {
 
         String[] words = message.trim().split("\\s+", 4);
 
-        if (words.length != 4){
+        if (words.length < 4){
             throw new MessageIsNotCompleteException("Mensagem não está completa!");
         }
 
-        if(!"gasto".equalsIgnoreCase(words[0])){
+        if(!"gasto".equalsIgnoreCase(words[0]) && !"receita".equalsIgnoreCase(words[0])){
             throw new MessageIsNotCompleteException(
-                    "Comando inválido! Use: gasto valor categoria descrição"
+                    "Comando inválido! Use: gasto valor categoria descrição ou\nreceita valor categoria descrição"
             );
         }
 
@@ -55,12 +72,22 @@ public class Converter {
         } catch (NumberFormatException e){
             throw new ValueMustBeANumberException("O Valor precisa ser um valor válido!");
         }
-
-        try {
-            CategoryExpenses.valueOf(words[2].trim().toUpperCase());
-        } catch (IllegalArgumentException e){
-            throw new CategoryIsNotValidException("Categoria não existe!");
+        
+        if("gasto".equalsIgnoreCase(words[0])){
+            try {
+                CategoryExpenses.valueOf(words[2].trim().toUpperCase());
+            } catch (IllegalArgumentException e){
+                throw new CategoryIsNotValidException("Categoria não existe!");
+            }
+        } else {
+            try {
+                CategoryIncomes.valueOf(words[2].trim().toUpperCase());
+            } catch (IllegalArgumentException e){
+                throw new CategoryIsNotValidException("Categoria não existe!");
+            }
         }
+        
+       
 
     }
 

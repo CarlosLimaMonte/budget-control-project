@@ -78,10 +78,7 @@ public class ExpenseService {
     ExpenseCreationDto expense =
             Converter.receiveStringConverterToExpenseCreationDto(text);
     
-    System.out.println(sender);
-
     User user = userService.findUserByWhatsappNumber(sender);
-
     
     return ExpenseDto.fromEntity(createExpense(expense.toEntity(), user));
     

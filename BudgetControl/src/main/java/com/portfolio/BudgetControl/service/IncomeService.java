@@ -1,5 +1,8 @@
 package com.portfolio.BudgetControl.service;
 
+import com.portfolio.BudgetControl.converter.Converter;
+import com.portfolio.BudgetControl.entity.Dto.IncomeCreationDto;
+import com.portfolio.BudgetControl.entity.Dto.IncomeDto;
 import com.portfolio.BudgetControl.entity.Income;
 import com.portfolio.BudgetControl.entity.User;
 import com.portfolio.BudgetControl.exception.IncomeNotFoundException;
@@ -12,10 +15,13 @@ import org.springframework.stereotype.Service;
 public class IncomeService {
 
   private final IncomeRepository incomeRepository;
+  
+  private final UserService userService;
 
   @Autowired
-  public IncomeService(IncomeRepository incomeRepository) {
+  public IncomeService(IncomeRepository incomeRepository, UserService userService) {
     this.incomeRepository = incomeRepository;
+    this.userService = userService;
   }
 
   public Income createIncome(Income income, User user){
@@ -50,6 +56,17 @@ public class IncomeService {
     incomeRepository.deleteById(id);
 
     return incomeFromDb;
+
+  }
+
+  public IncomeDto createIncomeByMessage(String text, String sender){
+
+    IncomeCreationDto income =
+            Converter.receiveStringConverterToIncomeCreationDto(text);
+
+    User user = userService.findUserByWhatsappNumber(sender);
+    
+    return IncomeDto.fromEntity(createIncome(income.toEntity(), user));
 
   }
 

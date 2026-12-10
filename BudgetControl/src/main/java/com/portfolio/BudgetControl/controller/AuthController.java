@@ -1,10 +1,7 @@
 package com.portfolio.BudgetControl.controller;
 
 
-import com.portfolio.BudgetControl.entity.Dto.LoginDto;
-import com.portfolio.BudgetControl.entity.Dto.LoginResponseDto;
-import com.portfolio.BudgetControl.entity.Dto.UserCreationDto;
-import com.portfolio.BudgetControl.entity.Dto.UserDto;
+import com.portfolio.BudgetControl.entity.Dto.*;
 import com.portfolio.BudgetControl.entity.User;
 import com.portfolio.BudgetControl.service.TokenService;
 import com.portfolio.BudgetControl.service.UserService;
@@ -14,10 +11,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/auth")
@@ -62,13 +56,17 @@ public class AuthController {
   }
   
   @PostMapping("/number")
-  public ResponseEntity setNewNumber(@RequestBody String number,
+  public ResponseEntity<String> getTokenVerification(@RequestBody String number,
                                      @AuthenticationPrincipal User user){
-    
-    userService.linkWhatsappNumberToUser(user, number);
-    
-    return ResponseEntity.ok().build();
+        
+    return ResponseEntity.ok(userService.getTokenString(user, number));
     
   }
 
+  @GetMapping("/number/status")
+  public WhatsAppLinkStatus getWhatsAppLinkStatus(
+          @AuthenticationPrincipal User user) {
+    return new WhatsAppLinkStatus(user.getWhatsappNumber());
+  }
+  
 }
