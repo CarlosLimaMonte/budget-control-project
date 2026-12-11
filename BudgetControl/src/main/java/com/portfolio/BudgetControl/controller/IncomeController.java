@@ -49,7 +49,7 @@ public class IncomeController {
 
   @PutMapping("/{id}")
   public IncomeDto updateIncome (@PathVariable Long id, @RequestBody IncomeCreationDto incomeDto, @AuthenticationPrincipal User user){
-    return IncomeDto.fromEntity(incomeService.updateIncome(id, incomeDto.toEntity(), user.getId()));
+    return IncomeDto.fromEntity(incomeService.updateIncome(id, incomeDto, user.getId()));
   }
 
   @DeleteMapping("/delete/{id}")
@@ -72,6 +72,6 @@ public class IncomeController {
           .collect(Collectors.toList());
     
   }
-
+  
 
 }

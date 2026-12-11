@@ -39,6 +39,9 @@ public class User implements UserDetails {
   
   @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
   private List<Token> tokenList;
+  
+  @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+  private List<Limit> limitList;
 
   public User() {
   }

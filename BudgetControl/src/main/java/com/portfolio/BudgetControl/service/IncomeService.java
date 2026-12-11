@@ -43,13 +43,13 @@ public class IncomeService {
     return incomeRepository.findByIdAndUser_id(id, userId).orElseThrow(IncomeNotFoundException::new);
   }
 
-  public Income updateIncome(Long id, Income income, Long userId){
+  public Income updateIncome(Long id, IncomeCreationDto income, Long userId){
     Income incomeFromDb = findIncomeById(id, userId);
 
-    incomeFromDb.setName(income.getName());
-    incomeFromDb.setValue(income.getValue());
-    incomeFromDb.setCategoryIncomes(income.getCategoryIncomes());
-    incomeFromDb.setDateTime(income.getDateTime());
+    incomeFromDb.setName(income.name());
+    incomeFromDb.setValue(income.value());
+    incomeFromDb.setCategoryIncomes(income.categoryIncomes());
+    incomeFromDb.setDateTime(income.dateTime());
 
     return incomeRepository.save(incomeFromDb);
   }
@@ -73,7 +73,7 @@ public class IncomeService {
     return IncomeDto.fromEntity(createIncome(income.toEntity(), user));
 
   }
-
+ 
   public List<Income> findIncomeByPeriod(Long userId, LocalDate start, LocalDate end){
 
     if(start.isAfter(end)){
