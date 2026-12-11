@@ -1,5 +1,13 @@
 package com.portfolio.BudgetControl.EnumClass;
 
 public enum CategoryExpenses {
-  FEIRA, ESSENCIAL, LAZER, OUTROS
+  MORADIA,
+  MERCADO,
+  ALIMENTACAO,
+  TRANSPORTE,
+  SAUDE,
+  EDUCACAO,
+  LAZER,
+  COMPRAS,
+  OUTROS
 }
