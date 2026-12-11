@@ -1,6 +1,6 @@
 const API_URL = "http://localhost:8080";
 
-export async function getIncomes() {
+export async function getIncomes(period) {
 
     const token = localStorage.getItem("token");
 
@@ -9,7 +9,7 @@ export async function getIncomes() {
     }
 
     const response = await fetch(
-        `${API_URL}/income`,
+        period ? `${API_URL}/income/period?${new URLSearchParams(period)}` : `${API_URL}/income`,
         {
             method: "GET",
 

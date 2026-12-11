@@ -1,6 +1,6 @@
 const API_URL = "http://localhost:8080";
 
-export async function getExpenses() {
+export async function getExpenses(period) {
 
     const token = localStorage.getItem("token");
 
@@ -11,7 +11,7 @@ export async function getExpenses() {
     }
     
     const response = await fetch(
-        `${API_URL}/expense`,
+        period ? `${API_URL}/expense/period?${new URLSearchParams(period)}` : `${API_URL}/expense`,
         {
             method: "GET",
 

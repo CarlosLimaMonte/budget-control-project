@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createExpense, getExpenses, deleteExpense } from "../services/expenseService";
 import { createIncome, getIncomes, deleteIncome } from "../services/incomeService";
 import { getSummary } from "../services/summaryService";
+import { getTransactionPeriod } from "../services/transactionPeriod";
 import { getWhatsappLinkStatus, requestWhatsappVerificationCode } from "../services/authService";
 import "./DashboardPage.css";
 
@@ -122,10 +123,13 @@ export default function DashboardPage({ onLogout }) {
     const [notice, setNotice] = useState(null);
     const [busy, setBusy] = useState(false);
     const selected = types[kind];
+    const { start, end } = getTransactionPeriod(year, month) ?? {};
 
     useEffect(() => {
+        if (!start || !end) return;
         let active = true;
-        Promise.allSettled([getExpenses(), getIncomes()]).then(([expenses, incomes]) => {
+        const period = { start, end };
+        Promise.allSettled([getExpenses(period), getIncomes(period)]).then(([expenses, incomes]) => {
             if (!active) return;
             setItems({
                 expense: expenses.status === "fulfilled" ? expenses.value : [],
@@ -138,20 +142,25 @@ export default function DashboardPage({ onLogout }) {
             setLoading(false);
         });
         return () => { active = false; };
-    }, [revision]);
+    }, [start, end, revision]);
 
     useEffect(() => {
-        if (!/^\d{4}$/.test(year) || Number(year) < 2000 || Number(year) > 2100) return;
+        if (!start || !end) return;
         let active = true;
         getSummary(year, month)
             .then((value) => { if (active) setSummary(value); })
             .catch((error) => { if (active) setSummaryError(error.message); });
         return () => { active = false; };
-    }, [year, month, revision]);
+    }, [start, end, year, month, revision]);
+
+    function clearPeriodResults() {
+        setLoading(true);
+        setSummary(null);
+        setSummaryError("");
+    }
 
     function refresh() {
-        setLoading(true);
-        setSummaryError("");
+        clearPeriodResults();
         setRevision((value) => value + 1);
     }
 
@@ -213,8 +222,7 @@ export default function DashboardPage({ onLogout }) {
                             <label>Mês
                                 <select value={month} onChange={(event) => {
                                     setMonth(event.target.value);
-                                    setSummary(null);
-                                    setSummaryError("");
+                                    clearPeriodResults();
                                 }}>
                                     <option value="">Ano inteiro</option>
                                     {months.map((name, index) => <option key={name} value={index + 1}>{name}</option>)}
@@ -223,8 +231,7 @@ export default function DashboardPage({ onLogout }) {
                             <label>Ano
                                 <input type="number" min="2000" max="2100" value={year} onChange={(event) => {
                                     setYear(event.target.value);
-                                    setSummary(null);
-                                    setSummaryError("");
+                                    clearPeriodResults();
                                 }} />
                             </label>
                         </div>
@@ -248,7 +255,7 @@ export default function DashboardPage({ onLogout }) {
                     <section id="transactions" className="panel">
                         <div className="section-heading">
                             <h2>Lançamentos</h2>
-                            <button className="secondary compact" type="button" onClick={refresh} disabled={loading || busy}>Atualizar</button>
+                            <button className="secondary compact" type="button" onClick={refresh} disabled={!start || loading || busy}>Atualizar</button>
                         </div>
                         <div className="segments" aria-label="Tipo de lançamento">
                             {Object.entries(types).map(([key, type]) => (
@@ -259,9 +266,10 @@ export default function DashboardPage({ onLogout }) {
                             ))}
                         </div>
                         {notice && <p role={notice.error ? "alert" : "status"} className={notice.error ? "error" : "muted"}>{notice.text}</p>}
-                        {loading ? <p role="status" className="empty">Carregando lançamentos…</p>
+                        {!start ? <p className="empty">Informe um ano entre 2000 e 2100.</p>
+                            : loading ? <p role="status" className="empty">Carregando lançamentos…</p>
                             : listErrors[kind] ? <p role="alert" className="error">{listErrors[kind]}</p>
-                            : items[kind].length === 0 ? <p className="empty">Nenhum lançamento nesta aba.</p>
+                            : items[kind].length === 0 ? <p className="empty">Nenhum lançamento neste período.</p>
                             : (
                                 <ul className="transactions">
                                     {items[kind].map((item) => (
