@@ -7,6 +7,7 @@ import com.portfolio.BudgetControl.entity.Dto.ExpenseDto;
 import com.portfolio.BudgetControl.entity.Expense;
 import com.portfolio.BudgetControl.entity.User;
 import com.portfolio.BudgetControl.exception.ExpenseNotFoundException;
+import com.portfolio.BudgetControl.exception.InvalidPeriodException;
 import com.portfolio.BudgetControl.repository.ExpenseRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -60,10 +61,11 @@ public class ExpenseService {
     return expenseFromDb;
   }
 
-  public List<Expense> findExpensivesByPeriod(Long userId, YearMonth month){
-
-    LocalDate start = month.atDay(1);
-    LocalDate end = month.plusMonths(1).atDay(1);
+  public List<Expense> findExpensiveByPeriod(Long userId, LocalDate start, LocalDate end){
+        
+    if(start.isAfter(end)){
+      throw new InvalidPeriodException();
+    }
 
     return expenseRepository.findAllByUser_IdAndDateTimeGreaterThanEqualAndDateTimeLessThan(
         userId,

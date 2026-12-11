@@ -4,24 +4,21 @@ package com.portfolio.BudgetControl.controller;
 import com.portfolio.BudgetControl.converter.Converter;
 import com.portfolio.BudgetControl.entity.Dto.ExpenseCreationDto;
 import com.portfolio.BudgetControl.entity.Dto.ExpenseDto;
+import com.portfolio.BudgetControl.entity.Dto.IncomeDto;
 import com.portfolio.BudgetControl.entity.Dto.UserDto;
 import com.portfolio.BudgetControl.entity.Expense;
 import com.portfolio.BudgetControl.entity.User;
 import com.portfolio.BudgetControl.service.ExpenseService;
+
+import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/expense")
@@ -36,7 +33,15 @@ public class ExpenseController {
 
   @GetMapping
   public List<ExpenseDto> getAllExpenses(@AuthenticationPrincipal User user){
-    return expenseService.findAllExpenses(user.getId()).stream().map(ExpenseDto::fromEntity).collect(Collectors.toList());
+    
+    
+    
+    List<ExpenseDto> listExpenseDto = expenseService.findAllExpenses(user.getId()).stream()
+            .map(ExpenseDto::fromEntity)
+            .sorted(Comparator.comparing(ExpenseDto::dateTime))
+            .collect(Collectors.toList());
+
+      return listExpenseDto;
   }
 
   @GetMapping("/{id}")
@@ -92,6 +97,21 @@ public class ExpenseController {
 
     return ExpenseDto.fromEntity(expenseService.createExpense
             (Converter.receiveStringConverterToExpenseCreationDto(message).toEntity(), user));
+  }
+
+  @GetMapping("/period")
+  public List<ExpenseDto> GetIncomeByPeriod(
+          @RequestParam LocalDate start,
+          @RequestParam LocalDate end,
+          @AuthenticationPrincipal User user
+  ) {
+
+    return expenseService.findExpensiveByPeriod(user.getId(),
+            start, end).stream().map(
+            ExpenseDto::fromEntity
+    ).sorted(Comparator.comparing(ExpenseDto::dateTime))
+            .collect(Collectors.toList());
+    
   }
 
 

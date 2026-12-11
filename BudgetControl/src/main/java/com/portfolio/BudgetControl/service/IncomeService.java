@@ -3,10 +3,14 @@ package com.portfolio.BudgetControl.service;
 import com.portfolio.BudgetControl.converter.Converter;
 import com.portfolio.BudgetControl.entity.Dto.IncomeCreationDto;
 import com.portfolio.BudgetControl.entity.Dto.IncomeDto;
+import com.portfolio.BudgetControl.entity.Expense;
 import com.portfolio.BudgetControl.entity.Income;
 import com.portfolio.BudgetControl.entity.User;
 import com.portfolio.BudgetControl.exception.IncomeNotFoundException;
+import com.portfolio.BudgetControl.exception.InvalidPeriodException;
 import com.portfolio.BudgetControl.repository.IncomeRepository;
+
+import java.time.LocalDate;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -67,6 +71,20 @@ public class IncomeService {
     User user = userService.findUserByWhatsappNumber(sender);
     
     return IncomeDto.fromEntity(createIncome(income.toEntity(), user));
+
+  }
+
+  public List<Income> findIncomeByPeriod(Long userId, LocalDate start, LocalDate end){
+
+    if(start.isAfter(end)){
+      throw new InvalidPeriodException();
+    }
+
+    return incomeRepository.findAllByUser_IdAndDateTimeGreaterThanEqualAndDateTimeLessThan(
+            userId,
+            start,
+            end
+    );
 
   }
 
