@@ -61,6 +61,19 @@ export async function createExpense(expense) {
     
 }
 
+export async function updateExpense(id, expense) {
+    const token = localStorage.getItem("token");
+    if (!token) throw new Error("Entre novamente para editar a despesa.");
+
+    const response = await fetch(`${API_URL}/expense/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(expense)
+    });
+    if (!response.ok) throw new Error("Não foi possível atualizar a despesa.");
+    return response.json();
+}
+
 export async function deleteExpense(expenseId) {
 
     const token = localStorage.getItem("token")

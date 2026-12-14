@@ -17,9 +17,9 @@
 .balance strong, .transactions .income { color: var(--accent); }
 .dashboard-grid { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); align-items: start; }
 .dashboard-grid aside .panel h2 { margin-bottom: 14px; }
-.segments { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-.segments button { background: var(--canvas); color: var(--body); }
-.segments button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.statement-filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+.statement-filters label { flex: 1 1 130px; }
+.transaction-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .transactions { list-style: none; margin: 0; padding: 0; }
 .transactions li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding-block: 12px; border-top: 1px solid var(--line); font-size: .875rem; }
 .transactions strong, .transactions small { display: block; overflow-wrap: anywhere; }
@@ -30,7 +30,12 @@
 .whatsapp-panel .error, .command { margin-top: 14px; }
 .command { background: var(--canvas); border: 1px solid var(--line); border-radius: 6px; padding: 12px; gap: 8px; }
 .command code { color: var(--accent); overflow-wrap: anywhere; }
-#transactions, #whatsapp { scroll-margin-top: 18px; }
+#transactions, #whatsapp, #limits { scroll-margin-top: 18px; }
+.limit-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 12px; list-style: none; padding: 0; margin: 0 0 16px; }
+.limit-card { border: 1px solid var(--line); background: var(--canvas); border-radius: 6px; padding: 14px; }
+.limit-card h3 { margin: 0; }
+.limit-form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-top: 16px; }
+.limit-form label { flex: 1 1 150px; }
 @media (max-width: 760px) {
     .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
 }
@@ -38,5 +43,17 @@
     .metrics { grid-template-columns: minmax(0, 1fr); }
     .topbar nav { justify-content: space-between; width: 100%; gap: 10px; }
     .transactions li { grid-template-columns: minmax(0, 1fr) auto; }
-    .transactions .delete-button { grid-column: 2; }
+    .transaction-actions { grid-column: 1 / -1; }
 }
+
+.topbar nav a[aria-current="page"] { color: var(--accent); font-weight: 700; }
+.whatsapp-panel { width: min(100%, 520px); justify-self: center; }
+.whatsapp-panel h1 { margin-bottom: 10px; }
+.expense-feedback { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); font-size: .875rem; }
+.expense-feedback > span { color: var(--muted); }
+.expense-feedback a, .limit-usage > strong { color: var(--accent); }
+.limit-usage { display: grid; gap: 8px; font-size: .875rem; font-variant-numeric: tabular-nums; }
+.limit-usage > div { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.limit-usage progress { width: 100%; height: 10px; accent-color: var(--accent); }
+.limit-usage[data-full="true"] > strong { color: var(--danger); }
+.limit-usage[data-full="true"] progress { accent-color: var(--danger); }

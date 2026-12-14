@@ -59,6 +59,19 @@ export async function createIncome(income) {
     
 }
 
+export async function updateIncome(id, income) {
+    const token = localStorage.getItem("token");
+    if (!token) throw new Error("Entre novamente para editar a receita.");
+
+    const response = await fetch(`${API_URL}/income/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(income)
+    });
+    if (!response.ok) throw new Error("Não foi possível atualizar a receita.");
+    return response.json();
+}
+
 export async function deleteIncome(incomeId) {
 
     const token = localStorage.getItem("token");
